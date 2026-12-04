@@ -1,0 +1,206 @@
+{
+  "train_period": "2001-02-23 to 2024-11-16",
+  "test_period": "2024-11-23 to 2026-11-21",
+  "train_fights": 7520,
+  "test_fights": 1055,
+  "results": {
+    "model (test)": {
+      "accuracy": 0.6464454976303318,
+      "log_loss": 0.6368583689107087,
+      "brier": 0.2228187957598331
+    },
+    "model (train)": {
+      "accuracy": 0.6118351063829788,
+      "log_loss": 0.6546047993162647,
+      "brier": 0.23131149315680732
+    }
+  },
+  "baselines": {
+    "model without the Glicko rating": {
+      "accuracy": 0.6293838862559241,
+      "log_loss": 0.64807167863039,
+      "brier": 0.22814791629934705
+    },
+    "coin flip": {
+      "accuracy": 0.5,
+      "log_loss": 0.6931471805599453,
+      "brier": 0.25
+    },
+    "always pick red corner": {
+      "accuracy": 0.5545023696682464,
+      "log_loss": 0.701697691320921,
+      "brier": 0.2539180983412322,
+      "note": "uses the corner, which UFC tends to give the favourite; the model deliberately ignores it"
+    },
+    "pick higher win rate": {
+      "accuracy": 0.5739336492890995
+    },
+    "pick more experienced": {
+      "accuracy": 0.45023696682464454
+    }
+  },
+  "calibration": [
+    {
+      "bin": "(0.1, 0.2]",
+      "predicted": 0.1633608192226594,
+      "actual": 0.1935483870967742,
+      "fights": 31
+    },
+    {
+      "bin": "(0.2, 0.3]",
+      "predicted": 0.26082687426058165,
+      "actual": 0.2222222222222222,
+      "fights": 144
+    },
+    {
+      "bin": "(0.3, 0.4]",
+      "predicted": 0.3547353025250486,
+      "actual": 0.32320441988950277,
+      "fights": 362
+    },
+    {
+      "bin": "(0.4, 0.5]",
+      "predicted": 0.45271474824480884,
+      "actual": 0.42166344294003866,
+      "fights": 517
+    },
+    {
+      "bin": "(0.5, 0.6]",
+      "predicted": 0.5474688838008424,
+      "actual": 0.5786407766990291,
+      "fights": 515
+    },
+    {
+      "bin": "(0.6, 0.7]",
+      "predicted": 0.6452646974749514,
+      "actual": 0.6767955801104972,
+      "fights": 362
+    },
+    {
+      "bin": "(0.7, 0.8]",
+      "predicted": 0.7391731257394184,
+      "actual": 0.7777777777777778,
+      "fights": 144
+    },
+    {
+      "bin": "(0.8, 0.9]",
+      "predicted": 0.8366391807773406,
+      "actual": 0.8064516129032258,
+      "fights": 31
+    }
+  ],
+  "weights": [
+    {
+      "column": "diff_age",
+      "feature": "Age",
+      "weight_per_sd": -0.3542576508627533,
+      "odds_multiplier_per_sd": 0.7016941519591317,
+      "one_sd_equals": 5.268258816130742,
+      "weight_per_unit": -0.06724378266649716
+    },
+    {
+      "column": "diff_glicko",
+      "feature": "Glicko rating",
+      "weight_per_sd": 0.3467668997699139,
+      "odds_multiplier_per_sd": 1.4144869697007696,
+      "one_sd_equals": 205.95026174070262,
+      "weight_per_unit": 0.0016837410005649985
+    },
+    {
+      "column": "diff_td_per15",
+      "feature": "Takedowns / 15 min",
+      "weight_per_sd": 0.1280071066385351,
+      "odds_multiplier_per_sd": 1.1365610797971268,
+      "one_sd_equals": 2.2017853613658307,
+      "weight_per_unit": 0.05813786797053125
+    },
+    {
+      "column": "diff_sapm",
+      "feature": "Sig. strikes absorbed / min",
+      "weight_per_sd": -0.12568593274289983,
+      "odds_multiplier_per_sd": 0.8818917766251857,
+      "one_sd_equals": 1.99577357970046,
+      "weight_per_unit": -0.0629760479952659
+    },
+    {
+      "column": "diff_str_def",
+      "feature": "Striking defense",
+      "weight_per_sd": 0.08346430317801218,
+      "odds_multiplier_per_sd": 1.0870464104980695,
+      "one_sd_equals": 0.11755522300483912,
+      "weight_per_unit": 0.7100008068086979
+    },
+    {
+      "column": "diff_reach",
+      "feature": "Reach (in)",
+      "weight_per_sd": 0.07302399730929801,
+      "odds_multiplier_per_sd": 1.0757563518628626,
+      "one_sd_equals": 3.1025993052567378,
+      "weight_per_unit": 0.023536393238267464
+    },
+    {
+      "column": "diff_stance_edge",
+      "feature": "Southpaw vs orthodox",
+      "weight_per_sd": 0.06982057278673891,
+      "odds_multiplier_per_sd": 1.072315761363253,
+      "one_sd_equals": 0.5320075845050007,
+      "weight_per_unit": 0.1312398071386567
+    },
+    {
+      "column": "diff_slpm",
+      "feature": "Sig. strikes landed / min",
+      "weight_per_sd": 0.06784155522006127,
+      "odds_multiplier_per_sd": 1.0701957281179346,
+      "one_sd_equals": 2.3433927322281813,
+      "weight_per_unit": 0.028950143220575368
+    },
+    {
+      "column": "diff_td_def",
+      "feature": "Takedown defense",
+      "weight_per_sd": 0.06568830483245966,
+      "odds_multiplier_per_sd": 1.067893807946208,
+      "one_sd_equals": 0.26592143916289057,
+      "weight_per_unit": 0.2470214700974982
+    },
+    {
+      "column": "diff_str_acc",
+      "feature": "Striking accuracy",
+      "weight_per_sd": 0.0474314772390074,
+      "odds_multiplier_per_sd": 1.0485743474501141,
+      "one_sd_equals": 0.11968854250519906,
+      "weight_per_unit": 0.3962908750179413
+    },
+    {
+      "column": "diff_td_acc",
+      "feature": "Takedown accuracy",
+      "weight_per_sd": -0.039250354847400123,
+      "odds_multiplier_per_sd": 0.9615099603319153,
+      "one_sd_equals": 0.26220042222403317,
+      "weight_per_unit": -0.14969600168631023
+    },
+    {
+      "column": "diff_days_since_last",
+      "feature": "Days since last fight",
+      "weight_per_sd": -0.03169235263265905,
+      "odds_multiplier_per_sd": 0.9688045864172012,
+      "one_sd_equals": 244.45247178561957,
+      "weight_per_unit": -0.00012964627602723804
+    },
+    {
+      "column": "diff_finish_rate",
+      "feature": "Finish rate",
+      "weight_per_sd": -0.022654612745612052,
+      "odds_multiplier_per_sd": 0.9776000760760472,
+      "one_sd_equals": 0.31185336447325057,
+      "weight_per_unit": -0.07264508043348453
+    },
+    {
+      "column": "diff_height",
+      "feature": "Height (in)",
+      "weight_per_sd": 0.020025680964962777,
+      "odds_multiplier_per_sd": 1.0202275401180443,
+      "one_sd_equals": 2.5108278634280694,
+      "weight_per_unit": 0.007975728347072518
+    }
+  ]
+}

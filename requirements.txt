@@ -1,0 +1,10 @@
+# Versions verified to install and run on Python 3.15.2 (Windows 11), 2026-11-21.
+pandas==3.1.1          # tables of fights and fighters
+scikit-learn==1.9.1    # logistic regression, pipelines, evaluation metrics
+joblib==1.6.0          # saving/loading the trained model
+matplotlib==3.11.2     # charts (coefficients, calibration)
+streamlit==1.67.0      # the web front end
+pytest==9.2.0          # running the leakage tests
+numpy==2.5.5           # arrays (also pulled in by pandas; pinned because the code imports it)
+scipy==1.18.1          # temperature-scaling fit in evaluate.py
+altair==6.3.0          # the app's charts

@@ -1,0 +1,42 @@
+# Runs the test suite on every push and pull request.
+# Tests marked needs_data (they use the fight data in data/processed and data/raw, which
+# is not in the repository: see "Data" in the README)
+# are skipped here because CI=true; run the full suite locally for those.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+# Read-only: the workflow never writes to the repository. No secrets are used.
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"      # the local .venv is Python 3.15.2
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run tests
+        timeout-minutes: 10
+        env:
+          CI: "true"
+          MPLBACKEND: Agg
+        run: python -m pytest -q -rs

@@ -1,0 +1,22 @@
+# Virtual environment: rebuilt from requirements.txt, never committed
+.venv/
+
+# Python's compiled-code cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Everything under data/ stays on your machine and is never committed:
+# - data/raw, data/processed: the UFCStats fight data (not included; see "Data" in the README)
+# - data/predictions.csv and data/journal_backups/: your private prediction journal
+# - data/backup_*/: pre-refresh copies made by src/refresh_data.py
+# - data/pro_history_raw/: raw MMA Calendar API responses (the API terms forbid redistributing them)
+data/
+
+# Fight-level walk-forward predictions written by src/evaluate.py (derived from the data)
+reports/walk_forward_predictions.csv
+
+# Secrets: API keys live in environment variables, never in files in this folder
+.env
+.env.*
+*.key

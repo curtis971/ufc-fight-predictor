@@ -1,0 +1,91 @@
+{
+  "candidate": "gradient_boosting",
+  "verdict": "DON'T PROMOTE",
+  "log_loss_diff": {
+    "mean": 0.003332230902167205,
+    "ci_low": -0.00020616801156562976,
+    "ci_high": 0.0069447503883321255,
+    "n_boot": 2000,
+    "seed": 20261126,
+    "fights": 2357
+  },
+  "year_wins": 1,
+  "years": 5,
+  "rule": "PROMOTE only if the whole 95% interval of (candidate - baseline) log loss is below 0 AND the candidate has lower log loss in at least 4 of 5 test years",
+  "baseline": {
+    "2022": {
+      "fights": 506.0,
+      "accuracy": 0.6403162055335968,
+      "log_loss": 0.6398642261251034,
+      "brier": 0.22484593354984153
+    },
+    "2023": {
+      "fights": 504.0,
+      "accuracy": 0.5932539682539683,
+      "log_loss": 0.649054053031034,
+      "brier": 0.2293500186002369
+    },
+    "2024": {
+      "fights": 513.0,
+      "accuracy": 0.6393762183235867,
+      "log_loss": 0.6388132096101713,
+      "brier": 0.22412702038176008
+    },
+    "2025": {
+      "fights": 513.0,
+      "accuracy": 0.6608187134502924,
+      "log_loss": 0.6310192253314937,
+      "brier": 0.2202776038033722
+    },
+    "2026": {
+      "fights": 321.0,
+      "accuracy": 0.6573208722741433,
+      "log_loss": 0.6226664810603597,
+      "brier": 0.2164187760916335
+    },
+    "pooled": {
+      "fights": 2357.0,
+      "accuracy": 0.6368264743317776,
+      "log_loss": 0.6373332714011001,
+      "brier": 0.22351058594956572
+    }
+  },
+  "gradient_boosting": {
+    "2022": {
+      "fights": 506.0,
+      "accuracy": 0.6245059288537549,
+      "log_loss": 0.6473384242456668,
+      "brier": 0.22804695312386472
+    },
+    "2023": {
+      "fights": 504.0,
+      "accuracy": 0.6011904761904762,
+      "log_loss": 0.6500879608388409,
+      "brier": 0.22945230986871
+    },
+    "2024": {
+      "fights": 513.0,
+      "accuracy": 0.6296296296296297,
+      "log_loss": 0.6432815338723579,
+      "brier": 0.22590937385679896
+    },
+    "2025": {
+      "fights": 513.0,
+      "accuracy": 0.6530214424951267,
+      "log_loss": 0.6338563791523331,
+      "brier": 0.2213201754225006
+    },
+    "2026": {
+      "fights": 321.0,
+      "accuracy": 0.6915887850467289,
+      "log_loss": 0.6220537838506274,
+      "brier": 0.21588282848492027
+    },
+    "pooled": {
+      "fights": 2357.0,
+      "accuracy": 0.6359779380568519,
+      "log_loss": 0.6406655023032674,
+      "brier": 0.2247615058033286
+    }
+  }
+}

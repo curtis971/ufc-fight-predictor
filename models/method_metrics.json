@@ -1,0 +1,315 @@
+{
+  "classes": [
+    "KO/TKO",
+    "Submission",
+    "Decision"
+  ],
+  "verdict": "PROMOTE",
+  "rule": "PROMOTE only if the whole 95% interval of (model - baseline b) log loss is below 0 AND the model has lower log loss than baseline (b) in at least 4 of 5 test years",
+  "log_loss_diff_vs_class_rounds": {
+    "mean": -0.024278561877998157,
+    "ci_low": -0.033127722559825594,
+    "ci_high": -0.015469435974356885,
+    "n_boot": 2000,
+    "seed": 20261126,
+    "fights": 2353
+  },
+  "year_wins": 5,
+  "years": 5,
+  "prior_strength": 10.0,
+  "test_class_shares": {
+    "KO/TKO": 0.3238,
+    "Submission": 0.1844,
+    "Decision": 0.4917
+  },
+  "scores": {
+    "model": {
+      "2022": {
+        "fights": 505,
+        "log_loss": 1.0063050595999343,
+        "accuracy": 0.497029702970297
+      },
+      "2023": {
+        "fights": 503,
+        "log_loss": 1.031224784279183,
+        "accuracy": 0.4850894632206759
+      },
+      "2024": {
+        "fights": 511,
+        "log_loss": 0.9504033799787149,
+        "accuracy": 0.547945205479452
+      },
+      "2025": {
+        "fights": 513,
+        "log_loss": 0.9710692131730013,
+        "accuracy": 0.5263157894736842
+      },
+      "2026": {
+        "fights": 321,
+        "log_loss": 0.9788327063625762,
+        "accuracy": 0.5046728971962616
+      },
+      "pooled": {
+        "fights": 2353,
+        "log_loss": 0.9880620713385703,
+        "accuracy": 0.5129621759456013
+      }
+    },
+    "base_overall": {
+      "2022": {
+        "fights": 505,
+        "log_loss": 1.0404155546547893,
+        "accuracy": 0.46732673267326735
+      },
+      "2023": {
+        "fights": 503,
+        "log_loss": 1.0403975122947333,
+        "accuracy": 0.48111332007952284
+      },
+      "2024": {
+        "fights": 511,
+        "log_loss": 0.9951700476190242,
+        "accuracy": 0.5499021526418787
+      },
+      "2025": {
+        "fights": 513,
+        "log_loss": 1.0222302100169924,
+        "accuracy": 0.49317738791423
+      },
+      "2026": {
+        "fights": 321,
+        "log_loss": 1.0425019439099004,
+        "accuracy": 0.4517133956386293
+      },
+      "pooled": {
+        "fights": 2353,
+        "log_loss": 1.0269056182966578,
+        "accuracy": 0.49171270718232046
+      }
+    },
+    "base_class_rounds": {
+      "2022": {
+        "fights": 505,
+        "log_loss": 1.0252400517385143,
+        "accuracy": 0.4871287128712871
+      },
+      "2023": {
+        "fights": 503,
+        "log_loss": 1.04642041578968,
+        "accuracy": 0.4691848906560636
+      },
+      "2024": {
+        "fights": 511,
+        "log_loss": 0.9682417088126494,
+        "accuracy": 0.5538160469667319
+      },
+      "2025": {
+        "fights": 513,
+        "log_loss": 1.0054993750342738,
+        "accuracy": 0.49707602339181284
+      },
+      "2026": {
+        "fights": 321,
+        "log_loss": 1.019779196550095,
+        "accuracy": 0.48909657320872274
+      },
+      "pooled": {
+        "fights": 2353,
+        "log_loss": 1.0123406332165683,
+        "accuracy": 0.5002124946876328
+      }
+    }
+  },
+  "distance_calibration": {
+    "model": [
+      {
+        "bin": "(-0.001, 0.1]",
+        "predicted": 0.08456562276371467,
+        "actual": 0.0,
+        "fights": 2
+      },
+      {
+        "bin": "(0.1, 0.2]",
+        "predicted": 0.17403196996627215,
+        "actual": 0.15789473684210525,
+        "fights": 19
+      },
+      {
+        "bin": "(0.2, 0.3]",
+        "predicted": 0.2620120118121556,
+        "actual": 0.2549019607843137,
+        "fights": 102
+      },
+      {
+        "bin": "(0.3, 0.4]",
+        "predicted": 0.35870278518094434,
+        "actual": 0.3744493392070485,
+        "fights": 454
+      },
+      {
+        "bin": "(0.4, 0.5]",
+        "predicted": 0.45224091384422443,
+        "actual": 0.47411444141689374,
+        "fights": 734
+      },
+      {
+        "bin": "(0.5, 0.6]",
+        "predicted": 0.5462349112179423,
+        "actual": 0.5310015898251192,
+        "fights": 629
+      },
+      {
+        "bin": "(0.6, 0.7]",
+        "predicted": 0.6427326831148276,
+        "actual": 0.6510067114093959,
+        "fights": 298
+      },
+      {
+        "bin": "(0.7, 0.8]",
+        "predicted": 0.7439026462964115,
+        "actual": 0.7264150943396226,
+        "fights": 106
+      },
+      {
+        "bin": "(0.8, 0.9]",
+        "predicted": 0.8220451136268249,
+        "actual": 0.5555555555555556,
+        "fights": 9
+      },
+      {
+        "bin": "(0.9, 1.0]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      }
+    ],
+    "base_overall": [
+      {
+        "bin": "(-0.001, 0.1]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.1, 0.2]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.2, 0.3]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.3, 0.4]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.4, 0.5]",
+        "predicted": 0.47236568229703846,
+        "actual": 0.49171270718232046,
+        "fights": 2353
+      },
+      {
+        "bin": "(0.5, 0.6]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.6, 0.7]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.7, 0.8]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.8, 0.9]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.9, 1.0]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      }
+    ],
+    "base_class_rounds": [
+      {
+        "bin": "(-0.001, 0.1]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.1, 0.2]",
+        "predicted": 0.1971061689978193,
+        "actual": 0.0,
+        "fights": 2
+      },
+      {
+        "bin": "(0.2, 0.3]",
+        "predicted": 0.2383484143554952,
+        "actual": 0.21428571428571427,
+        "fights": 28
+      },
+      {
+        "bin": "(0.3, 0.4]",
+        "predicted": 0.35998022261352053,
+        "actual": 0.407202216066482,
+        "fights": 361
+      },
+      {
+        "bin": "(0.4, 0.5]",
+        "predicted": 0.46281414097265444,
+        "actual": 0.45151515151515154,
+        "fights": 990
+      },
+      {
+        "bin": "(0.5, 0.6]",
+        "predicted": 0.5487911695659735,
+        "actual": 0.5427350427350427,
+        "fights": 702
+      },
+      {
+        "bin": "(0.6, 0.7]",
+        "predicted": 0.64806801294013,
+        "actual": 0.6518518518518519,
+        "fights": 270
+      },
+      {
+        "bin": "(0.7, 0.8]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.8, 0.9]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      },
+      {
+        "bin": "(0.9, 1.0]",
+        "predicted": NaN,
+        "actual": NaN,
+        "fights": 0
+      }
+    ]
+  },
+  "final_model": {
+    "trained_on": "2001-02-23 to 2026-08-08",
+    "fights": 8372
+  }
+}

@@ -1,0 +1,24 @@
+# Look only. One accent colour (teal-green): deliberately not red or blue, so
+# nothing in the chrome hints at a corner, and not the fighters' blue / orange.
+# Separate light and dark palettes; the app follows the viewer's system setting.
+
+[theme]
+font = "sans-serif"
+baseRadius = "medium"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#0f766e"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f5f7"
+textColor = "#1f2328"
+linkColor = "#0f766e"
+borderColor = "#d8dbe0"
+
+[theme.dark]
+primaryColor = "#2dd4bf"
+backgroundColor = "#111418"
+secondaryBackgroundColor = "#1b2027"
+textColor = "#e6e8eb"
+linkColor = "#5eead4"
+borderColor = "#2e353f"

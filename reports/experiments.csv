@@ -1,0 +1,36 @@
+candidate,pooled_log_loss,baseline_log_loss,diff,ci_low,ci_high,verdict,date
+layoff,0.64393,0.64339,0.00054,-0.00306,0.00417,DON'T PROMOTE,2026-11-26
+age_curve,0.64228,0.64339,-0.00111,-0.00227,0.00015,DON'T PROMOTE,2026-11-26
+form,0.64412,0.64339,0.00073,-0.00096,0.00236,DON'T PROMOTE,2026-11-26
+layoff+age_curve+form,0.64339,0.64339,-1e-05,-0.00402,0.00416,DON'T PROMOTE,2026-11-26
+elo_margin_k,0.64208,0.64339,-0.00131,-0.00219,-0.00051,PROMOTE,2026-11-26
+elo_debut_k,0.64082,0.64339,-0.00257,-0.00386,-0.0012,PROMOTE,2026-11-26
+elo_decay,0.64345,0.64339,6e-05,-0.00038,0.00054,DON'T PROMOTE,2026-11-26
+elo_uncertainty,0.63757,0.64339,-0.00582,-0.00885,-0.00266,PROMOTE,2026-11-26
+elo_glicko_only,0.63733,0.64339,-0.00606,-0.00903,-0.00299,PROMOTE,2026-11-26
+elo_elo_plus_rd,0.6435,0.64339,0.00011,-0.00095,0.0011,DON'T PROMOTE,2026-11-26
+elo_debut_margin_k,0.63925,0.64339,-0.00414,-0.00581,-0.00235,PROMOTE,2026-11-26
+NOTE: baseline changed,0.63733,0.64339,-0.00606,-0.00903,-0.00299,"BASELINE CHANGED: from here on the baseline is the Glicko model (elo_glicko_only promoted; old Elo K=64 model = candidate elo_k64, tag model-elo-v1). Rows above were scored against the old Elo baseline (0.64339).",2026-11-26
+method_model_vs_class_rounds_rates,0.98806,1.01234,-0.02428,-0.03313,-0.01547,PROMOTE,2026-11-27
+gradient_boosting,0.64067,0.63733,0.00333,-0.00021,0.00694,DON'T PROMOTE,2026-11-27
+damage,0.63694,0.63733,-0.00039,-0.00225,0.00142,DON'T PROMOTE,2026-11-27
+grappling_style,0.63738,0.63733,5e-05,-0.00208,0.00236,DON'T PROMOTE,2026-11-27
+matchup,0.63612,0.63733,-0.00122,-0.00447,0.00212,DON'T PROMOTE,2026-11-27
+ablate_glicko,0.6524,0.63733,0.01507,0.00866,0.02115,ABLATION (not a promotion test),2026-11-27
+ablate_days_since_last,0.63754,0.63733,0.00021,-0.0002,0.00058,ABLATION (not a promotion test),2026-11-27
+ablate_finish_rate,0.63659,0.63733,-0.00074,-0.00149,1e-05,ABLATION (not a promotion test),2026-11-27
+ablate_age,0.65987,0.63733,0.02254,0.01675,0.02806,ABLATION (not a promotion test),2026-11-27
+ablate_height,0.63731,0.63733,-2e-05,-0.00019,0.00015,ABLATION (not a promotion test),2026-11-27
+ablate_reach,0.63666,0.63733,-0.00067,-0.00207,0.00076,ABLATION (not a promotion test),2026-11-27
+ablate_slpm,0.63749,0.63733,0.00016,-0.00082,0.00111,ABLATION (not a promotion test),2026-11-27
+ablate_sapm,0.63859,0.63733,0.00126,-0.00044,0.00303,ABLATION (not a promotion test),2026-11-27
+ablate_str_acc,0.63769,0.63733,0.00036,-0.00015,0.00088,ABLATION (not a promotion test),2026-11-27
+ablate_str_def,0.6377,0.63733,0.00036,-0.00097,0.00172,ABLATION (not a promotion test),2026-11-27
+ablate_td_per15,0.63834,0.63733,0.00101,-0.0007,0.00272,ABLATION (not a promotion test),2026-11-27
+ablate_td_acc,0.63702,0.63733,-0.00031,-0.0011,0.00051,ABLATION (not a promotion test),2026-11-27
+ablate_td_def,0.63782,0.63733,0.00048,-0.0006,0.00162,ABLATION (not a promotion test),2026-11-27
+ablate_stance_edge,0.63784,0.63733,0.00051,-0.00081,0.00177,ABLATION (not a promotion test),2026-11-27
+ablate_all_but_glicko,0.67093,0.63733,0.03359,0.02605,0.04098,ABLATION (not a promotion test),2026-11-27
+baseline re-scored after refresh,0.63976,0.63976,,,,"BASELINE RE-SCORED AFTER REFRESH: data now to 2026-11-21 (183 fights added 15 Aug - 21 Nov 2026). Glicko baseline walk-forward 2022-2026: 2,538 fights, accuracy 63.44%, log loss 0.6398, Brier 0.2245 (was 2,357 fights, 0.63733). Rows above were scored on the pre-refresh fights.",2026-11-29
+age_by_weight_class,0.63962,0.63976,-0.00013,-0.00073,0.0005,DON'T PROMOTE,2026-11-29
+platt_slope,0.64018,0.63976,0.00043,-0.00049,0.00147,DON'T PROMOTE,2026-11-29
