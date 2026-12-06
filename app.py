@@ -206,7 +206,10 @@ def records_as_of(as_of: dt.date) -> pd.DataFrame:
 
 @st.cache_resource
 def get_name_index() -> fight_card.NameIndex:
-    return fight_card.NameIndex(get_data()[1])
+    # The raw fighter list (read-only, if present) only lets the card tell a fighter with no
+    # UFC fight yet (a debut) from a name it doesn't recognise. It never reaches the model.
+    raw_names = fight_card.raw_fighter_names(DATA_ROOT / "data" / "raw" / "fighter.csv")
+    return fight_card.NameIndex(get_data()[1], no_ufc_fights=raw_names)
 
 
 # ---------- formatting helpers ----------
@@ -611,22 +614,40 @@ def before_ufc_panels(lines, index, picks, as_of: dt.date) -> None:
 with card_tab:
     st.subheader("Predict a whole fight card")
     event, event_date, sample = fight_card.sample_card(fights, get_names())
+    # Defaults set once here (not as widget values) so "Use this example" can change them.
+    for _key in ("card_as_of", "card_fight_date"):
+        st.session_state.setdefault(_key, dt.date.today())
+
+    def use_example(text: str, when: dt.date) -> None:
+        """Fill the box with the example and date it like a real pre-fight prediction:
+        "Stats as of" the day before the event, so its own fights aren't counted."""
+        st.session_state.update(card_text=text, card_as_of=when - dt.timedelta(days=1),
+                                card_fight_date=when, card_example_text=text)
+
+    def leave_example() -> None:
+        """Editing the box away from the example puts today's dates back (a pasted card
+        defaults to today, as before)."""
+        if st.session_state.get("card_example_text") not in (None, st.session_state.get("card_text")):
+            st.session_state.update(card_as_of=dt.date.today(), card_fight_date=dt.date.today(),
+                                    card_example_text=None)
+
     with st.expander("Example"):
         st.caption(f"Five fights from {event} ({event_date:%d %b %Y}), the latest event in the data. "
-                   f"Copy them into the box below. To see what the model said before that night, set "
-                   f"\"Stats as of\" to {event_date:%d %b %Y}; a later date already counts these fights.")
+                   f"**Use this example** fills the box and sets \"Stats as of\" to the day before the "
+                   f"event, so you see what the model would have said before that night.")
         st.code(sample, language=None)
-    card_text = st.text_area("Matchups, one per line", key="card_text", height=200,
+        st.button("Use this example", key="card_use_example", on_click=use_example,
+                  args=(sample, event_date.date()))
+    card_text = st.text_area("Matchups, one per line", key="card_text", height=200, on_change=leave_example,
                              placeholder="Fighter A vs Fighter B\nFighter C vs. Fighter D",
                              help='Write "vs", "vs.", "v" or "v." between the names.')
     event_name = st.text_input("Event name (optional)", key="card_event_name", max_chars=120,
                                placeholder="e.g. UFC 330: Fighter A vs. Fighter B",
                                help="Used only as the title of the downloadable event report.")
     d1, d2 = st.columns(2)
-    card_as_of = d1.date_input("Stats as of", value=dt.date.today(), min_value=dt.date(2001, 1, 1),
-                               key="card_as_of",
+    card_as_of = d1.date_input("Stats as of", min_value=dt.date(2001, 1, 1), key="card_as_of",
                                help="Each fighter's numbers use only UFC fights before this date.")
-    card_date = d2.date_input("Fight date", value=dt.date.today(), key="card_fight_date",
+    card_date = d2.date_input("Fight date", key="card_fight_date",
                               help="When the event takes (or took) place; used when saving to the Journal")
     lines = fight_card.parse_card(card_text)
     if not lines:
@@ -661,6 +682,9 @@ with card_tab:
         ready, problems = fight_card.resolve_card(lines, index, card_people, picks)
         attention_needed = any(p["Status"] == fight_card.NEEDS_ATTENTION for p in problems)
 
+        for line in lines:
+            for name in fight_card.debut_names(line, index):
+                st.info(fight_card.debut_sentence(name))
         if problems:
             st.dataframe(pd.DataFrame(problems), hide_index=True, width="stretch")
             st.caption("These lines aren't in the results. A fighter with no UFC fights before the "

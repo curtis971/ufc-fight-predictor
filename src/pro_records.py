@@ -353,9 +353,10 @@ def card_fighters(lines, index, picks: dict, fights, as_of) -> list[dict]:
                 first = mine["date"].min()
                 out.append({"name": str(index.names[fid]), "query": query, "in_data": True, "ufc_fights": n,
                             "first_ufc": None if pd.isna(first) else first.date()})
-            elif m.status == "not_found" and plain(query) not in seen:
+            elif m.status in ("not_found", "debut") and plain(query) not in seen:
                 seen.add(plain(query))
-                out.append({"name": query, "query": query, "in_data": False, "ufc_fights": 0, "first_ufc": None})
+                out.append({"name": query, "query": query, "in_data": False, "ufc_fights": 0, "first_ufc": None,
+                            "debut": m.status == "debut"})
     return out
 
 
@@ -378,7 +379,7 @@ def panel(fighter: dict, as_of, raw_dir: Path = RAW_DIR) -> dict | None:
              "Method": b["method"], "Event": b["event"] + (" (DWCS)" if b["dwcs"] and "contender" not in
                                                           b["event"].lower() else "")}
             for b in s["last5"]]
-    where = ("not in our data" if not fighter["in_data"]
+    where = ("no UFC fight in our data" if fighter.get("debut") else "not in our data" if not fighter["in_data"]
              else f"{fighter['ufc_fights']} UFC fight{'s' if fighter['ufc_fights'] != 1 else ''} in our data")
     return {"title": f"Before the UFC: {fighter['name']} · {s['record']} ({where})",
             "facts": facts, "rows": rows, "summary": s}

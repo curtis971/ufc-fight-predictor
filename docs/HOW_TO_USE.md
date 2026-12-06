@@ -11,13 +11,12 @@ and fight statistics.
 
 ## Starting it
 
-**First time on a new computer?** The fight data isn't included with the program. It
-has to be downloaded and built once: see "Data" in the README, or ask whoever set
-the program up for you. If it's missing, the app says so and lists the steps.
+**First time on a new computer?** If the app says some files are missing, the fight data
+hasn't been built yet. The message lists the steps; "Data" in the README explains them.
 
-1. Open the `ufc-fight-predictor` folder and double-click **start_app.bat**. (A desktop
-   shortcut does the same.) A black window opens. Leave it open: it is the app's
-   engine.
+1. Open the project folder (the one with **start_app.bat** in it) and double-click
+   **start_app.bat**. (A desktop shortcut does the same.) A black window opens. Leave it
+   open: it is the app's engine.
 2. After a few seconds, the app opens in your web browser.
 3. To stop the app, close the black window.
 
@@ -37,10 +36,13 @@ behind the pick, the fighters' stats side by side, and their past meetings.
 ## Predicting a whole card and saving it
 
 1. Open the **Fight card** tab.
-2. Paste the fights, one per line, written like "Fighter A vs Fighter B".
+2. Paste the fights, one per line, written like "Fighter A vs Fighter B". To try it out,
+   open **Example** and press **Use this example**: it fills in a recent event and sets
+   "Stats as of" to the day before it, so you see what the app would have said beforehand.
 3. Set the **Fight date**. You can also type the event name.
 4. If a name isn't recognised, the app asks you to pick the right fighter. It never
-   guesses.
+   guesses. A fighter it knows but who has no UFC fight yet (a UFC debut) is named as such,
+   and that fight gets no prediction.
 5. Look at the table. Under it you'll find "what to expect" (how many picks should come
    good) and **Why the model picks who it picks**.
 6. Press **Save all to journal**. The app lists exactly what it saved, and skips
@@ -74,7 +76,7 @@ A fighter with a long UFC record gets no box: their UFC fights already tell the 
 The boxes read records saved on this computer. The app itself never goes online for
 them. To fetch records for a new card's newcomers, do this a day or two before the event:
 
-1. Open a PowerShell window in the `ufc-fight-predictor` folder, as in the monthly refresh
+1. Open a PowerShell window in the project folder, as in the monthly refresh
    below.
 2. Type the command with each newcomer's name in quotes, then press Enter:
 
@@ -128,7 +130,7 @@ It does **not** cover injuries or luck.
 
 About once a month, after new events have happened, load the latest fight results.
 
-1. Open the `ufc-fight-predictor` folder.
+1. Open the project folder (the one with **start_app.bat** in it).
 2. Click the address bar at the top of the window, type `powershell` and press Enter.
 3. Paste this line and press Enter:
 

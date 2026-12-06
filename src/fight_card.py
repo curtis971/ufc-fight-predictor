@@ -97,19 +97,26 @@ def normalize_name(name: str) -> str:
 
 @dataclass
 class Match:
-    status: str                                       # "matched", "ambiguous" or "not_found"
+    status: str            # "matched", "ambiguous", "not_found" or "debut" (see NameIndex)
     fighter_id: str | None = None
     suggestions: list[str] = field(default_factory=list)  # fighter ids, best first
 
 
 class NameIndex:
-    """Looks names up in the fighter list (fighters.csv: fighter_id, name)."""
+    """Looks names up in the fighter list (fighters.csv: fighter_id, name).
 
-    def __init__(self, fighters: pd.DataFrame):
+    `no_ufc_fights`: names known from the raw fighter list (data/raw/fighter.csv) that
+    have no UFC fight in the cleaned data, e.g. fighters making their UFC debut. A name
+    found only there matches as "debut" instead of "not_found", so the app can say
+    plainly why there's no prediction instead of asking the user to fix the name."""
+
+    def __init__(self, fighters: pd.DataFrame, no_ufc_fights=()):
         self.names = fighters.set_index("fighter_id")["name"]
         self.by_norm: dict[str, list[str]] = {}
         for fid, name in self.names.items():
             self.by_norm.setdefault(normalize_name(name), []).append(fid)
+        self.debuts = {k: str(n) for n in no_ufc_fights
+                       if (k := normalize_name(n)) and k not in self.by_norm}
 
     def match(self, query: str, max_suggestions: int = 5) -> Match:
         key = normalize_name(query)
@@ -118,6 +125,8 @@ class NameIndex:
             return Match("matched", ids[0])
         if len(ids) > 1:
             return Match("ambiguous", suggestions=sorted(ids))
+        if key in self.debuts:
+            return Match("debut")
         return Match("not_found", suggestions=self.suggest(key, max_suggestions))
 
     def suggest(self, key: str, n: int = 5) -> list[str]:
@@ -156,16 +165,28 @@ SKIP = "skip"  # a pick meaning "leave this fight out"
 
 
 def unresolved_names(lines: list[Line], index: NameIndex) -> list[tuple[Line, str, str, Match]]:
-    """(line, side 'A'/'B', name, match) for every name that needs the user to pick."""
+    """(line, side 'A'/'B', name, match) for every name that needs the user to pick.
+    A line with a debut fighter is never predicted, so nothing on it needs a pick."""
     out = []
     for line in lines:
-        if line.error:
+        if line.error or debut_names(line, index):
             continue
         for side, query in (("A", line.a), ("B", line.b)):
             m = index.match(query)
             if m.status != "matched":
                 out.append((line, side, query, m))
     return out
+
+
+def debut_names(line: Line, index: NameIndex) -> list[str]:
+    """The names on a line that belong to known fighters with no UFC fight in our data."""
+    if line.error:
+        return []
+    return [q for q in (line.a, line.b) if index.match(q).status == "debut"]
+
+
+def debut_sentence(name: str) -> str:
+    return f"{name} is making a UFC debut (or has no UFC fight in our data), so there's no prediction."
 
 
 def resolve_card(lines: list[Line], index: NameIndex, people: pd.DataFrame,
@@ -182,6 +203,9 @@ def resolve_card(lines: list[Line], index: NameIndex, people: pd.DataFrame,
             problems.append({"Line": line.number, "Matchup": line.text, "Status": status})
         if line.error:
             problem(f"can't read this line ({line.error})")
+            continue
+        if debuts := debut_names(line, index):
+            problem(f"{UFC_DEBUT} ({', '.join(debuts)})")
             continue
         ids = []
         for side, query in (("A", line.a), ("B", line.b)):
@@ -201,6 +225,17 @@ def resolve_card(lines: list[Line], index: NameIndex, people: pd.DataFrame,
 
 
 NEEDS_ATTENTION, NO_HISTORY = "needs attention", "no UFC history"
+UFC_DEBUT = "UFC debut: no prediction"
+
+
+def raw_fighter_names(path) -> list[str]:
+    """Every name in the raw fighter list (data/raw/fighter.csv), read-only; [] if the
+    file or its fighter_name column is missing. Used only to recognise fighters with no
+    UFC fight yet: nothing here reaches the model."""
+    try:
+        return pd.read_csv(path, usecols=["fighter_name"], dtype=str)["fighter_name"].dropna().tolist()
+    except (OSError, ValueError):
+        return []
 
 
 # ---------------------------------------------------------------- predictions
