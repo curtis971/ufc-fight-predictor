@@ -26,7 +26,7 @@ pytestmark = [
 from src.train import TRAIN_FROM
 
 CUTOFF = "2026-03-31"
-TODAY = pd.Timestamp("2026-11-26").date()
+TODAY = pd.Timestamp("2026-12-21").date()
 
 
 def fingerprint() -> dict:

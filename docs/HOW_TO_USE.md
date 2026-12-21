@@ -97,6 +97,57 @@ run it again straight away.
 terms forbid sharing the raw data, so that folder is never uploaded or shared with the
 project.
 
+## Running a whole card in one command
+
+If you'd rather not paste a card into the app, one command does the same job and
+writes the results to files. It reads the card, checks every name, predicts every fight
+it can and writes a report. It uses exactly the same model and the same steps as the
+**Fight card** tab, so the percentages are the same. It doesn't think for itself: it
+just does those steps in order, and leaves anything it isn't sure of for you.
+
+1. Save the card as a text file, one fight per line, written like "Fighter A vs
+   Fighter B", for example `card.txt` in the project folder.
+2. Open a PowerShell window in the project folder, as in the monthly refresh below.
+3. Type this (with your event's name and date), then press Enter:
+
+```
+.\.venv\Scripts\python.exe src\run_card.py --card card.txt --event "UFC 330" --fight-date 2026-12-20
+```
+
+It prints a short summary and where the files are. They go in the `reports\card_runs`
+folder, named after the event and date:
+
+- **a report** (the `.md` file; any text editor opens it): every prediction with its
+  likely range, its tier (coin flip, lean or strong) and its flags, how many picks should
+  come good, the fights the model is least sure about, and why it picks who it picks;
+- **the event report** (the `.html` file): the same one-page summary as the app's
+  **Download event report**;
+- **a small log** (the `_log.json` file): what you asked for, the "Stats as of" date,
+  the counts, every fight it skipped and why, and any requests it made online.
+
+What it does with the hard cases:
+
+- **A name it can't match exactly** (a typo, or two fighters with the same name) is
+  never guessed. The fight is skipped and listed under **Needs a human**, with the same
+  "Did you mean" suggestions the app gives. Fix the name in the file and run it again.
+- **A UFC debut**, or a fighter with no UFC fight before the "Stats as of" date, gets
+  **no prediction**, as in the app.
+- **"Stats as of"** is the day before the fight date, so the event's own fights are never
+  counted. Add `--as-of 2026-12-18` to choose another day.
+
+Two things it only does if you ask:
+
+- **Going online.** Normally it never goes online: the "Before the UFC" boxes come from
+  records already saved on this computer. Add `--fetch-records` to fetch missing records
+  first. That uses the same command as "Before a card" above, with the same allowance
+  rules (it won't start if fewer than 50 requests are left this month).
+- **Saving to the journal.** Normally nothing is saved. Add `--save-to-journal` and it
+  lists exactly what it would save (each fight, the pick, its percentage and the fight
+  date), says which are already saved and skips them, then asks you to type **YES**.
+  Anything else, or just pressing Enter, saves nothing. Fights without a prediction are
+  never saved. With the test journal in use (as with start_app_test_journal.bat), it
+  says so.
+
 ## Recording the results
 
 After the fights, open the **Journal** tab.

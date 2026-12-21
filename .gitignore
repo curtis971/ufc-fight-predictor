@@ -20,3 +20,7 @@ reports/walk_forward_predictions.csv
 .env
 .env.*
 *.key
+
+# Card pipeline output (src/run_card.py): reports for your own cards, which can include
+# before-the-UFC panels from the MMA Calendar cache, so they stay on this machine
+reports/card_runs/

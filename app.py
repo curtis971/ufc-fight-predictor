@@ -621,7 +621,7 @@ with card_tab:
     def use_example(text: str, when: dt.date) -> None:
         """Fill the box with the example and date it like a real pre-fight prediction:
         "Stats as of" the day before the event, so its own fights aren't counted."""
-        st.session_state.update(card_text=text, card_as_of=when - dt.timedelta(days=1),
+        st.session_state.update(card_text=text, card_as_of=fight_card.example_as_of(when).date(),
                                 card_fight_date=when, card_example_text=text)
 
     def leave_example() -> None:
@@ -632,12 +632,21 @@ with card_tab:
                                     card_example_text=None)
 
     with st.expander("Example"):
-        st.caption(f"Five fights from {event} ({event_date:%d %b %Y}), the latest event in the data. "
-                   f"**Use this example** fills the box and sets \"Stats as of\" to the day before the "
-                   f"event, so you see what the model would have said before that night.")
-        st.code(sample, language=None)
-        st.button("Use this example", key="card_use_example", on_click=use_example,
-                  args=(sample, event_date.date()))
+        n_sample = len(fight_card.parse_card(sample))
+        if n_sample == 0:
+            st.caption(f"No example: no fight at {event} ({event_date:%d %b %Y}), the latest event in the "
+                       f"data, has two fighters with an earlier UFC fight.")
+        else:
+            fewer = ("" if n_sample == 5 else
+                     f" Only {n_sample} of its fights have two fighters with an earlier UFC fight (the model "
+                     f"can't predict a UFC debut), so the example has {n_sample}.")
+            st.caption(f"{'Five fights' if n_sample == 5 else f'{n_sample} fights'} from {event} "
+                       f"({event_date:%d %b %Y}), the latest event in the data.{fewer} "
+                       f"**Use this example** fills the box and sets \"Stats as of\" to the day before the "
+                       f"event, so you see what the model would have said before that night.")
+            st.code(sample, language=None)
+            st.button("Use this example", key="card_use_example", on_click=use_example,
+                      args=(sample, event_date.date()))
     card_text = st.text_area("Matchups, one per line", key="card_text", height=200, on_change=leave_example,
                              placeholder="Fighter A vs Fighter B\nFighter C vs. Fighter D",
                              help='Write "vs", "vs.", "v" or "v." between the names.')

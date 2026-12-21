@@ -140,6 +140,24 @@ def _key(fighter_a: str, fighter_b: str, fight_date: str, version: str) -> tuple
     return (*sorted((str(fighter_a), str(fighter_b))), str(fight_date), str(version))
 
 
+def _duplicates(predictions, date: str, version: str, log: pd.DataFrame) -> list[bool]:
+    """For each (fighter_a, fighter_b, p_a): already in `log`, or earlier in the list."""
+    seen = {_key(a, b, d, v) for a, b, d, v in
+            zip(log["fighter_a"], log["fighter_b"], log["fight_date"], log["model_version"])}
+    out = []
+    for a, b, _ in predictions:
+        key = _key(a, b, date, version)
+        out.append(key in seen)
+        seen.add(key)
+    return out
+
+
+def already_saved(predictions: list[tuple[str, str, float]], fight_date: dt.date,
+                  version: str | None = None, path: Path | None = None) -> list[bool]:
+    """Which predictions save_card would skip as duplicates, without writing anything."""
+    return _duplicates(predictions, f"{fight_date:%Y-%m-%d}", version or model_version(), load(path))
+
+
 def add_many(predictions: list[tuple[str, str, float]], fight_date: dt.date,
              version: str | None = None, path: Path | None = None) -> tuple[int, int]:
     """Save (fighter_a, fighter_b, p_a) predictions for one fight date, skipping any
@@ -156,16 +174,12 @@ def save_card(predictions: list[tuple[str, str, float]], fight_date: dt.date,
     version = version or model_version()
     date = f"{fight_date:%Y-%m-%d}"
     log = load(path)
-    seen = {_key(a, b, d, v) for a, b, d, v in
-            zip(log["fighter_a"], log["fighter_b"], log["fight_date"], log["model_version"])}
     now = dt.datetime.now().isoformat(timespec="seconds")
     rows, skipped = [], []
-    for a, b, p_a in predictions:
-        key = _key(a, b, date, version)
-        if key in seen:
+    for (a, b, p_a), dup in zip(predictions, _duplicates(predictions, date, version, log)):
+        if dup:
             skipped.append((a, b, p_a))
             continue
-        seen.add(key)
         rows.append({"saved_at": now, "fighter_a": a, "fighter_b": b, "fight_date": date,
                      "p_a": round(float(p_a), 4), "p_b": round(1 - float(p_a), 4),
                      "model_version": version, "actual_winner": ""})

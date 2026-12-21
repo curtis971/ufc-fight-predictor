@@ -56,3 +56,18 @@ def test_result_must_be_a_fighter_in_the_bout(tmp_path):
 def test_confident_wrong_pick_is_finite():
     log = pd.DataFrame([{"fighter_a": "A", "fighter_b": "B", "p_a": 1.0, "actual_winner": "B"}])
     assert math.isfinite(journal.score(log)["log_loss"])
+
+
+def test_already_saved_says_what_save_card_will_skip_and_writes_nothing(tmp_path):
+    path = tmp_path / "p.csv"
+    day = dt.date(2030, 1, 1)
+    journal.save_card([("Ann", "Bea", 0.7)], day, version="v1", path=path)
+    before = path.read_bytes()
+    preds = [("Bea", "Ann", 0.3), ("Cat", "Dee", 0.4), ("Cat", "Dee", 0.4), ("Eve", "Fay", 0.5)]
+    flags = journal.already_saved(preds, day, version="v1", path=path)
+    assert flags == [True, False, True, False]          # other corner order and a repeat count too
+    assert path.read_bytes() == before and not (tmp_path / "journal_backups").exists()
+    saved, skipped = journal.save_card(preds, day, version="v1", path=path)
+    assert [(r["fighter_a"], r["fighter_b"]) for r in saved] == [p[:2] for p, d in zip(preds, flags) if not d]
+    assert skipped == [p for p, d in zip(preds, flags) if d]
+    assert journal.already_saved([("Ann", "Bea", 0.7)], day, version="v2", path=path) == [False]

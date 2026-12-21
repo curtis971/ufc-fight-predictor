@@ -103,12 +103,48 @@ def test_sample_card_is_real_and_fully_predictable(real):
     assert len(lines) == 5 and date == fights["date"].max()
     index = fc.NameIndex(fighters)
     night = fights[fights["date"] == date]
+    before = fights[fights["date"] < fc.example_as_of(date)]
+    example_people = set(before["r_id"]) | set(before["b_id"])
     real_pairs = {frozenset(p) for p in zip(night["r_id"], night["b_id"])}
     for line in lines:
         a, b = index.match(line.a), index.match(line.b)
         assert a.status == b.status == "matched", line.text
         assert frozenset((a.fighter_id, b.fighter_id)) in real_pairs
         assert {a.fighter_id, b.fighter_id} <= set(people.index)
+        assert {a.fighter_id, b.fighter_id} <= example_people     # as dated by "Use this example"
+
+
+def _night(date, pairs, event="UFC 1: Ann vs. Bea", title=()):
+    return pd.DataFrame({"date": pd.Timestamp(date), "event_id": "e" + date, "event_name": event,
+                         "r_id": [r for r, _ in pairs], "b_id": [b for _, b in pairs],
+                         "title_fight": [int(i in title) for i in range(len(pairs))]})
+
+
+SAMPLE_NAMES = pd.Series({k: f"{k} {k}son" for k in "ABCDEFGHIJKLMN"} | {"A": "Ann Ann", "B": "Bea Bea"})
+
+
+def test_sample_card_skips_debuts_and_keeps_the_headliner_first():
+    """Only fights where both fighters have a UFC fight before the example's "Stats as
+    of" date (the day before the event); headliner first, then card order."""
+    earlier = _night("2030-01-01", [("A", "C"), ("B", "D"), ("E", "F"), ("G", "H"), ("I", "J"), ("K", "L")])
+    last = _night("2030-03-01", [("E", "F"), ("G", "M"), ("A", "B"), ("C", "D"), ("I", "N"), ("K", "L"),
+                                 ("H", "J")])                    # M and N debut on this night
+    event, date, text = fc.sample_card(pd.concat([earlier, last]), SAMPLE_NAMES)
+    assert (event, date) == ("UFC 1: Ann vs. Bea", pd.Timestamp("2030-03-01"))
+    assert text.splitlines() == ["Ann Ann vs Bea Bea", "E Eson vs F Fson", "C Cson vs D Dson",
+                                 "K Kson vs L Lson", "H Hson vs J Json"]
+    assert fc.example_as_of(date) == pd.Timestamp("2030-02-28")
+
+
+def test_sample_card_uses_fewer_fights_when_fewer_qualify():
+    earlier = _night("2030-01-01", [("A", "C"), ("B", "D")])
+    last = _night("2030-03-01", [("A", "M"), ("C", "D"), ("N", "B"), ("A", "B")])
+    assert fc.sample_card(pd.concat([earlier, last]), SAMPLE_NAMES)[2].splitlines() == [
+        "Ann Ann vs Bea Bea", "C Cson vs D Dson"]
+    # A fight the day before the event is after "Stats as of": it doesn't count either.
+    eve = _night("2030-02-28", [("M", "N")])
+    debut_only = _night("2030-03-01", [("M", "N")])
+    assert fc.sample_card(pd.concat([earlier, eve, debut_only]), SAMPLE_NAMES)[2] == ""
 
 
 @pytest.mark.needs_data

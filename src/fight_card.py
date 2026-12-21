@@ -340,15 +340,30 @@ def to_csv(table: pd.DataFrame) -> str:
 
 
 # ---------------------------------------------------------------- sample card
+def example_as_of(event_date) -> pd.Timestamp:
+    """The example card's "Stats as of" date: the day before its event, so the event's
+    own fights aren't counted."""
+    return pd.Timestamp(event_date) - pd.Timedelta(days=1)
+
+
 def sample_card(fights: pd.DataFrame, names: pd.Series, n: int = 5) -> tuple[str, pd.Timestamp, str]:
-    """(event name, date, ready-to-paste text) for n real fights from the latest event
-    in the data: the headliner (both surnames in the event's name) and title fights first."""
+    """(event name, date, ready-to-paste text) for up to n real fights from the latest
+    event in the data: the headliner (both surnames in the event's name) and title fights
+    first. Only fights the card can predict are used: both fighters need a UFC fight
+    before example_as_of(date), so a UFC debut on that night is left out. If fewer than n
+    fights qualify the text has fewer lines (none: empty text)."""
     last = fights[fights["date"] == fights["date"].max()]
     event = last[last["event_id"] == last.iloc[-1]["event_id"]]
-    title = normalize_name(event.iloc[0]["event_name"])
+    name, date = event.iloc[0]["event_name"], event.iloc[0]["date"]
+    before = fights[fights["date"] < example_as_of(date)]
+    known = set(before["r_id"]) | set(before["b_id"])
+    event = event[event["r_id"].isin(known) & event["b_id"].isin(known)]
+    if event.empty:
+        return name, date, ""
+    title = normalize_name(name)
     headline = [all(normalize_name(names[f]).split()[-1] in title for f in pair)
                 for pair in zip(event["r_id"], event["b_id"])]
     event = event.assign(_top=np.array(headline) | event["title_fight"].eq(1)).sort_values(
         "_top", ascending=False, kind="mergesort").head(n)
     text = "\n".join(f"{names[r]} vs {names[b]}" for r, b in zip(event["r_id"], event["b_id"]))
-    return event.iloc[0]["event_name"], event.iloc[0]["date"], text
+    return name, date, text

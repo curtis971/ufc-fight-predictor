@@ -4,7 +4,7 @@ A machine-learning app that estimates each fighter's chance of winning a UFC fig
 using only what was known before the fight. It is a logistic regression on 14
 pre-fight inputs (a Glicko rating, age, reach, striking and grappling rates and a few
 others), trained on about 9,000 UFC fights from UFCStats and served through a
-Streamlit app. Tested on 2,538 fights from 2022 to 2026 that it never trained on, its
+Streamlit app. Tested on 2,561 fights from 2022 to 2026 that it never trained on, its
 favourite won 63% of the time. That is modestly better than simple rules, not a
 betting edge. The project's main rule, enforced by tests, is that **a fight is only
 ever predicted from information that was known before it happened.**
@@ -37,11 +37,11 @@ between fighters who haven't met.*
 ## Headline numbers
 
 Walk-forward test: each year from 2022 to 2026 is predicted by a model trained only on
-earlier fights, and the five years are pooled (2,538 fights, Jan 2022 – Nov 2026).
+earlier fights, and the five years are pooled (2,561 fights, Jan 2022 – Dec 2026).
 
 | | Result | 95% interval |
 |---|---|---|
-| Accuracy (favourite won) | **63.4%** | 61.6% – 65.3% |
+| Accuracy (favourite won) | **63.4%** | 61.5% – 65.2% |
 | Log loss (lower is better; coin flip 0.693) | **0.640** | 0.630 – 0.650 |
 | Brier score (lower is better; coin flip 0.250) | **0.2245** | 0.220 – 0.229 |
 
@@ -154,7 +154,7 @@ suite locally after building the data.
 
 ## Results
 
-**63.44% accuracy and a log loss of 0.6398 on 2,538 fights (Jan 2022 – Nov 2026).**
+**63.37% accuracy and a log loss of 0.6398 on 2,561 fights (Jan 2022 – Dec 2026).**
 
 These come from walk-forward testing (`src/evaluate.py`): each year is
 predicted by a model trained only on fights before 1 January of that year,
@@ -166,15 +166,17 @@ and the five test years are pooled.
 | 2023 | 504 | 59.3% | 0.649 |
 | 2024 | 513 | 63.9% | 0.639 |
 | 2025 | 513 | 66.1% | 0.631 |
-| 2026 (to 21 Nov) | 502 | 63.8% | 0.640 |
-| **Pooled** | **2,538** | **63.44%** | **0.6398** |
+| 2026 (to 12 Dec) | 525 | 63.4% | 0.641 |
+| **Pooled** | **2,561** | **63.37%** | **0.6398** |
 
 A coin flip scores 50% and 0.693.
 
-Re-scored on 29 Nov 2026 after the data refresh, which added the fights from
-15 Aug to 21 Nov 2026. Before it, the same test gave 63.68% / 0.6373 on 2,357
-fights (Jan 2022 – Aug 2026); the drop comes from the new 2026 fights, on which
-the model did worse than its average.
+Re-scored on 21 Dec 2026 after the data refresh, which added the fights from
+5 to 12 Dec 2026. Before it, the same test gave 63.44% / 0.6398 on 2,538 fights
+(Jan 2022 – Nov 2026). The 29 Nov 2026 refresh before that added 15 Aug to
+21 Nov 2026; before it, the test gave 63.68% / 0.6373 on 2,357 fights (Jan 2022 –
+Aug 2026). Both drops come from the new 2026 fights, on which the model did worse
+than its average.
 
 **The model changed in Nov 2026.** Its rating input is now a Glicko rating
 instead of an Elo rating. On the 2,357 fights before the refresh, the old Elo
@@ -185,18 +187,18 @@ optimistic. The old model is tagged `model-elo-v1` in git and can still be
 rerun with `python src\evaluate.py compare elo_k64`.
 
 **Single-window result.** `src/train.py` also tests on one window, the last two
-years (1,055 fights, Nov 2024 – Nov 2026), trained on fights before it. That
-window gives 64.6% accuracy and 0.637 log loss. (Before the refresh, the window
-Aug 2024 – Aug 2026 gave 66.1% and 0.628, and the old Elo model 64.8% and
-0.632 there.) One window can be lucky or unlucky, so use the pooled numbers
-above as the headline. Baselines on that same window:
+years (1,051 fights, Dec 2024 – Dec 2026), trained on fights before it. That
+window gives 64.8% accuracy and 0.637 log loss. (Before the 29 Nov 2026
+refresh, the window Aug 2024 – Aug 2026 gave 66.1% and 0.628, and the old Elo
+model 64.8% and 0.632 there.) One window can be lucky or unlucky, so use the
+pooled numbers above as the headline. Baselines on that same window:
 
 | Method (single window) | Accuracy | Log loss |
 |---|---|---|
-| This model | 64.6% | 0.637 |
-| Same model without the Glicko rating | 62.9% | 0.648 |
+| This model | 64.8% | 0.637 |
+| Same model without the Glicko rating | 63.2% | 0.648 |
 | Pick the higher win rate | 57.4% | – |
-| Always pick the red corner | 55.5% | 0.702 |
+| Always pick the red corner | 55.5% | 0.701 |
 | Coin flip | 50.0% | 0.693 |
 
 "Without the Glicko rating" uses the same inputs minus the rating. (The old
@@ -204,23 +206,23 @@ README's 63.0% / 0.645 row was the earlier model before any rating, which also
 used win rate, streak and fight count.)
 
 On that window the predicted percentages are well calibrated: in every
-10-point band, the fighter's real win rate is within about 4 points of the
+10-point band, the fighter's real win rate is within about 5 points of the
 predicted one.
 
 ## Model card
 
 - **What it predicts:** each fighter's chance of winning a UFC fight, from stats
   known before the fight (logistic regression with a Glicko rating; corners ignored).
-- **Data:** UFCStats, UFC events only, through **21 Nov 2026**: the Kaggle
-  dataset "UFC DATASETS 1994-2026" (CC0) up to 8 Aug 2026, then 15 Aug – 21 Nov
+- **Data:** UFCStats, UFC events only, through **12 Dec 2026**: the Kaggle
+  dataset "UFC DATASETS 1994-2026" (CC0) up to 8 Aug 2026, then 15 Aug – 12 Dec
   2026 from the Greco1899/scrape_ufc_stats data on GitHub (the same UFCStats
   pages; `reports/data_source_greco.md`).
 - **Headline results** (walk-forward: each year 2022–2026 predicted by a model
-  trained only on earlier fights; 2,538 fights pooled):
+  trained only on earlier fights; 2,561 fights pooled):
 
   | Model | Accuracy | Log loss | Brier |
   |---|---|---|---|
-  | Glicko model (current) | 63.44% | 0.6398 | 0.2245 |
+  | Glicko model (current) | 63.37% | 0.6398 | 0.2245 |
 
   Lower log loss and Brier are better; a coin flip scores 50%, 0.693 and 0.250.
   On the 2,357 fights before the Nov 2026 refresh, the Glicko model scored
@@ -230,7 +232,7 @@ predicted one.
   - The same five test years were used to compare many candidates, so the
     Glicko model's margin over Elo is somewhat optimistic.
   - The gains are small: 0.0061 log loss over Elo (95% interval 0.0030 to 0.0090).
-  - The data stops on 21 Nov 2026 and stays stale until the next update
+  - The data stops on 12 Dec 2026 and stays stale until the next update
     (see "Refreshing the data"). 10 fights from Aug–Nov 2026 are missing
     because a fighter couldn't be identified (`reports/missing_fights_after_refresh.md`).
   - It has not been compared with betting odds. It is not betting advice.
@@ -502,6 +504,36 @@ python src\fetch_card_records.py "Name 1" "Name 2"
 - **Cleaning rules:** see `reports/api_coverage_test_2026-12-01.md` and
   `reports/pro_records_panel_2026-12-01.md`.
 
+## Card pipeline
+
+One command from a pasted card to a finished report, with the app's own code:
+
+```powershell
+python src\run_card.py --card card.txt --event "UFC 330" --fight-date 2026-12-20 `
+    [--as-of 2026-12-19] [--fetch-records] [--save-to-journal] [--out reports\card_runs\]
+```
+
+It automates the Fight card tab's steps: parse the card (`--card -` reads stdin),
+check the names, predict, and write the reports. It makes no judgement calls of its own.
+
+- **Names:** matched exactly (case and accents ignored) or not at all. Ambiguous or
+  unknown names are never guessed: the fight is skipped and listed under "Needs a human"
+  with the app's did-you-mean suggestions. UFC debuts, and fighters with no UFC fight
+  before "Stats as of", get "no prediction".
+- **Predictions:** the same model and code path as the app (`fight_card.roster` and
+  `predict_fight`, with the likely range, tier and flags). A needs-data test checks that
+  the table is identical to the app's for the same card and date. The Markdown report
+  adds notes for unknown height or reach and long layoffs, the expected number of correct
+  picks (from the model's chances, as in the app, and from the walk-forward tiers) and
+  the least certain fights.
+- **Output** (in `--out`, git-ignored): `<event>_<date>.md`, the app's HTML event report
+  `<event>_<date>.html`, and `<event>_<date>_log.json` (arguments, dates, counts, skipped
+  lines and why, requests made; never the API key).
+- **Defaults are safe:** "Stats as of" is the day before the fight date; no network
+  access unless `--fetch-records`, which runs `src/fetch_card_records.py` with all its
+  limits; nothing is saved to the journal unless `--save-to-journal`, an interactive
+  terminal and a typed YES after the full list (duplicates are skipped).
+
 ## Tests
 
 - **Locally:** `python -m pytest` runs every test (about 3 minutes here; much longer if the PC is busy,
@@ -521,7 +553,7 @@ python src\fetch_card_records.py "Name 1" "Name 2"
 
 ### Data (`src/clean.py`)
 
-- Keeps **UFC events only**: 9,002 fights from 1993 to Nov 2026. It drops other
+- Keeps **UFC events only**: 9,026 fights from 1993 to Dec 2026. It drops other
   promotions that UFCStats also hosts (PRIDE, Strikeforce, …) and UFC-run shows
   that don't count on a fighter's UFC record (Dana White's Contender Series,
   Road to UFC).
@@ -575,8 +607,8 @@ fights (ratings built only from fights before that date).
 
 - **Logistic regression:** one weight per stat, so every prediction can be
   explained exactly.
-- **Time-based split:** trains on fights from 23 Feb 2001 to 16 Nov 2024, and
-  tests on fights from 23 Nov 2024 to 21 Nov 2026.
+- **Time-based split:** trains on fights from 23 Feb 2001 to 7 Dec 2024, and
+  tests on fights from 14 Dec 2024 to 12 Dec 2026.
 - **Corner-neutral:** each training fight is also used with the fighters
   swapped, and the model has no "red corner bonus" term. Swapping two fighters
   in the app therefore swaps their percentages exactly.
@@ -607,11 +639,11 @@ fights (ratings built only from fights before that date).
 - **Baseline:** the current model (Glicko rating since Nov 2026). The old Elo
   model is the candidate `elo_k64`.
 - **Sanity check:** every run first reproduces the current model's
-  single-window result from `models/metrics.json` (now 64.64% / 0.6369 /
-  Brier 0.2228) and stops if it doesn't match.
+  single-window result from `models/metrics.json` (now 64.80% / 0.6367 /
+  Brier 0.2227) and stops if it doesn't match.
 - **Comparing a candidate:** `python src\evaluate.py compare <candidate>`. It
   scores the candidate and the current model on the same fights (2,357 before
-  the Nov 2026 refresh, 2,538 since) and takes
+  the Nov 2026 refresh, 2,561 now) and takes
   2,000 paired bootstrap resamples of the per-fight log loss difference. A
   candidate is promoted only if the whole 95% interval is below zero. Results
   go to `reports/`, with one row per candidate in `reports/experiments.csv`.
@@ -647,7 +679,7 @@ fights (ratings built only from fights before that date).
 
 ## Limitations
 
-- The data ends on 21 Nov 2026. To update it, see "Refreshing the data".
+- The data ends on 12 Dec 2026. To update it, see "Refreshing the data".
 - Height and reach come from current fighter profiles, not the values at fight
   time. They rarely change, but this is a small compromise.
 - Fighters with only one or two UFC fights have unreliable averages. The app
@@ -671,6 +703,7 @@ reports/                experiment results (comparisons, calibration, experiment
 src/predict.py          one matchup -> probability + per-stat explanation
 src/journal.py          the app's prediction journal (save, record results, score)
 src/fight_card.py       the app's Fight card tab (parse a card, match names, flags, compact view)
+src/run_card.py         card pipeline: a pasted card to a report in one command
 src/card_outlook.py     "what to expect": exact distribution of the number of correct picks
 src/card_why.py         "why the model picks who it picks" for each fight on a card
 src/event_report.py     the Fight card's self-contained HTML event report
