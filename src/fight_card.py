@@ -67,13 +67,43 @@ def roster(fights: pd.DataFrame, fighters: pd.DataFrame, as_of, ratings: tuple |
 class Line:
     number: int          # 1-based line number in the pasted text
     text: str
-    a: str | None = None
+    a: str | None = None             # the names, without any [qualifier]
     b: str | None = None
     error: str | None = None
+    a_qualifier: str | None = None   # "Flyweight" for "Bruno Silva [Flyweight]", else None
+    b_qualifier: str | None = None
+
+    def sides(self) -> list[tuple[str, str, str | None]]:
+        """[("A", name, qualifier), ("B", name, qualifier)]."""
+        return [("A", self.a, self.a_qualifier), ("B", self.b, self.b_qualifier)]
+
+    def typed(self, side: str) -> str:
+        """The name as written on the card, with its [qualifier] if it had one."""
+        name, q = (self.a, self.a_qualifier) if side == "A" else (self.b, self.b_qualifier)
+        return name if q is None else f"{name} [{q}]"
+
+
+# "Bruno Silva [Flyweight]": a name, then one bracketed qualifier at the very end.
+QUALIFIED = re.compile(r"^(?P<name>[^\[\]]+?)\s*\[(?P<q>[^\[\]]*)\]$")
+BAD_BRACKETS = ('a qualifier goes in square brackets after the name, '
+                'e.g. "Bruno Silva [Flyweight]" or "Bruno Silva [id:294aa73d]"')
+
+
+def split_qualifier(side: str) -> tuple[str, str | None] | None:
+    """'Bruno Silva [Flyweight]' -> ('Bruno Silva', 'Flyweight'); 'Bruno Silva' ->
+    ('Bruno Silva', None); None if the brackets are badly written (unclosed, empty,
+    not at the end, more than one)."""
+    if "[" not in side and "]" not in side:
+        return side, None
+    m = QUALIFIED.match(side)
+    if not m or not m["q"].strip():
+        return None
+    return m["name"].strip(), " ".join(m["q"].split())
 
 
 def parse_card(text: str) -> list[Line]:
-    """One Line per non-blank line. A line that isn't "name vs name" gets an error."""
+    """One Line per non-blank line. A line that isn't "name vs name" gets an error, and
+    so does one whose [qualifier] is badly written."""
     out = []
     for i, raw in enumerate((text or "").splitlines(), start=1):
         line = " ".join(raw.split())
@@ -82,8 +112,12 @@ def parse_card(text: str) -> list[Line]:
         parts = SEPARATOR.split(line)
         if len(parts) != 2 or not parts[0].strip() or not parts[1].strip():
             out.append(Line(i, line, error='expected "Fighter A vs Fighter B"'))
+            continue
+        a, b = split_qualifier(parts[0].strip()), split_qualifier(parts[1].strip())
+        if a is None or b is None:
+            out.append(Line(i, line, error=BAD_BRACKETS))
         else:
-            out.append(Line(i, line, parts[0].strip(), parts[1].strip()))
+            out.append(Line(i, line, a[0], b[0], a_qualifier=a[1], b_qualifier=b[1]))
     return out
 
 
@@ -95,11 +129,23 @@ def normalize_name(name: str) -> str:
     return " ".join(plain.casefold().split())
 
 
+AMBIGUOUS, NOT_FOUND = "more than one fighter has this name", "not found"
+ID_CHARS = 8    # [id:...] needs this many leading characters of the fighter id (all, if shorter)
+
+
 @dataclass
 class Match:
-    status: str            # "matched", "ambiguous", "not_found" or "debut" (see NameIndex)
+    status: str            # "matched", "ambiguous", "mismatch", "not_found" or "debut" (see NameIndex)
     fighter_id: str | None = None
     suggestions: list[str] = field(default_factory=list)  # fighter ids, best first
+    reason: str | None = None                             # why it isn't matched, in plain words
+    candidates: list[str] = field(default_factory=list)   # every fighter with exactly this name
+
+
+def qualifier_key(text: str) -> str:
+    """How qualifiers are compared: case, accents, spaces and apostrophes ignored, so
+    "Women’s  STRAWWEIGHT" == "women's strawweight" == "womens strawweight"."""
+    return normalize_name(text).replace("'", "").replace("\u2019", "")
 
 
 class NameIndex:
@@ -108,26 +154,99 @@ class NameIndex:
     `no_ufc_fights`: names known from the raw fighter list (data/raw/fighter.csv) that
     have no UFC fight in the cleaned data, e.g. fighters making their UFC debut. A name
     found only there matches as "debut" instead of "not_found", so the app can say
-    plainly why there's no prediction instead of asking the user to fix the name."""
+    plainly why there's no prediction instead of asking the user to fix the name.
 
-    def __init__(self, fighters: pd.DataFrame, no_ufc_fights=()):
+    `fights` (fights.csv) gives each fighter's latest UFC weight class, record and year
+    last fought, over all the fights in the data, so a shared name can be settled on the
+    card with "[Flyweight]". Without it only the "[id:...]" form can settle one."""
+
+    def __init__(self, fighters: pd.DataFrame, no_ufc_fights=(), fights: pd.DataFrame | None = None):
         self.names = fighters.set_index("fighter_id")["name"]
         self.by_norm: dict[str, list[str]] = {}
         for fid, name in self.names.items():
             self.by_norm.setdefault(normalize_name(name), []).append(fid)
         self.debuts = {k: str(n) for n in no_ufc_fights
                        if (k := normalize_name(n)) and k not in self.by_norm}
+        self.facts = fighter_facts(fights) if fights is not None else None
 
-    def match(self, query: str, max_suggestions: int = 5) -> Match:
+    def match(self, query: str, max_suggestions: int = 5, qualifier: str | None = None) -> Match:
+        """The fighter `query` names, never a guess. `qualifier` is the text in a card's
+        brackets ("Flyweight", "id:294aa73d"); a query written "Name [qualifier]" is
+        split the same way. A qualifier only narrows the fighters with exactly this name:
+        it never matches a name that isn't there, and it never overrides one."""
+        if qualifier is None and (split := split_qualifier(query)) is not None:
+            query, qualifier = split
         key = normalize_name(query)
-        ids = self.by_norm.get(key, [])
+        ids = sorted(self.by_norm.get(key, []))
+        if not ids:
+            if key in self.debuts:
+                return Match("debut")
+            return Match("not_found", suggestions=self.suggest(key, max_suggestions), reason=NOT_FOUND)
+        if qualifier is None:
+            if len(ids) == 1:
+                return Match("matched", ids[0])
+            return Match("ambiguous", suggestions=ids, reason=AMBIGUOUS, candidates=ids)
+        fits = [f for f in ids if self.fits(f, qualifier)]
+        if len(fits) == 1:
+            return Match("matched", fits[0])
+        tag = f"[{qualifier}]"
         if len(ids) == 1:
-            return Match("matched", ids[0])
-        if len(ids) > 1:
-            return Match("ambiguous", suggestions=sorted(ids))
-        if key in self.debuts:
-            return Match("debut")
-        return Match("not_found", suggestions=self.suggest(key, max_suggestions))
+            div = self.division(ids[0])
+            if div:
+                was = f"their latest UFC fight was at {div}"
+            elif self.facts is not None:
+                was = "they have no UFC fight in our data"
+            else:
+                was = "their weight class isn't known here"
+            return Match("mismatch", suggestions=ids, candidates=ids,
+                         reason=f"{tag} doesn't fit the only fighter with this name: {was}, "
+                                f"and their id starts {ids[0][:ID_CHARS]}")
+        if fits:
+            why = f"{AMBIGUOUS}, and {tag} fits {len(fits)} of them: use the [id:...] form below"
+        else:
+            why = f"{AMBIGUOUS}, and {tag} fits neither of them" if len(ids) == 2 else \
+                f"{AMBIGUOUS}, and {tag} fits none of them"
+        return Match("ambiguous", suggestions=fits + [f for f in ids if f not in fits], reason=why, candidates=ids)
+
+    def division(self, fid: str) -> str | None:
+        """The (normalized) weight class of the fighter's latest UFC fight, or None."""
+        if self.facts is None or fid not in self.facts.index:
+            return None
+        return self.facts.at[fid, "division"]
+
+    def fits(self, fid: str, qualifier: str) -> bool:
+        """Does the qualifier describe this fighter? "[id:...]" needs the first ID_CHARS
+        characters of the id (or more); a weight class must be the latest UFC fight's,
+        as the app names it ("Women's Strawweight") or as the data writes it."""
+        q = qualifier_key(qualifier)
+        if q.startswith("id:"):
+            prefix = q[3:].strip()
+            return len(prefix) >= min(ID_CHARS, len(fid)) and fid.casefold().startswith(prefix)
+        if self.facts is None or fid not in self.facts.index:
+            return False
+        latest = self.facts.loc[fid]
+        return q in {qualifier_key(str(latest["division"])), qualifier_key(str(latest["weight_class"]))}
+
+    def hint_parts(self, fid: str) -> tuple[str, str | None]:
+        """(what to type on the card for this fighter, what that fighter is): e.g.
+        ("Bruno Silva [Flyweight]", "5-6, 1 D/NC, last fought 2026"). The weight class
+        is used when no other fighter of that name has the same one, else the id form."""
+        name = str(self.names[fid])
+        div = self.division(fid)
+        same = [f for f in self.by_norm[normalize_name(name)] if self.division(f) == div]
+        tag = div if div and len(same) == 1 else f"id:{fid[:ID_CHARS]}"
+        if self.facts is None:
+            return f"{name} [{tag}]", None
+        if fid not in self.facts.index:
+            return f"{name} [{tag}]", "no UFC fight in our data"
+        f = self.facts.loc[fid]
+        rec = f"{f['wins']}-{f['losses']}" + (f", {f['other']} D/NC" if f["other"] else "")
+        return f"{name} [{tag}]", f"{rec}, last fought {f['last_fight'].year}"
+
+    def hint(self, fid: str) -> str:
+        """'Bruno Silva [Flyweight] (5-6, 1 D/NC, last fought 2026)'."""
+        typed, about = self.hint_parts(fid)
+        return typed if about is None else f"{typed} ({about})"
 
     def suggest(self, key: str, n: int = 5) -> list[str]:
         """Closest names: similar spellings first (the order of first and last name
@@ -141,6 +260,37 @@ class NameIndex:
 
 
 SUGGEST_CUTOFF = 0.6        # similarity needed to suggest a name that shares no word
+
+
+def fighter_facts(fights: pd.DataFrame) -> pd.DataFrame:
+    """Per fighter_id, over every fight in `fights`: the latest fight's weight class
+    (as written, and normalized as the app shows it), wins, losses, other results
+    (draws, no contests) and the date of the latest fight. Identifies fighters only:
+    nothing here reaches the model."""
+    cols = ["date", "winner_id", "weight_class"]
+    f = fights.reindex(columns=["r_id", "b_id", *cols])
+    long = pd.concat([f[["r_id", *cols]].rename(columns={"r_id": "fighter_id"}),
+                      f[["b_id", *cols]].rename(columns={"b_id": "fighter_id"})])
+    long = long.dropna(subset=["fighter_id"]).sort_values("date", kind="mergesort")
+    g = long.assign(w=long["winner_id"].eq(long["fighter_id"]),
+                    l=long["winner_id"].notna() & long["winner_id"].ne(long["fighter_id"]),
+                    o=long["winner_id"].isna()).groupby("fighter_id")
+    latest = g["weight_class"].last()
+    return pd.DataFrame({
+        "weight_class": latest,
+        "division": latest.map(lambda w: normalize_weight_class(w) if isinstance(w, str) else None),
+        "wins": g["w"].sum().astype(int), "losses": g["l"].sum().astype(int), "other": g["o"].sum().astype(int),
+        "last_fight": pd.to_datetime(g["date"].max())})
+
+
+def type_one_of(index: "NameIndex", m: Match) -> list[str]:
+    """For a name the card didn't settle (ambiguous, or a qualifier that contradicts the
+    only fighter of that name): one hint per fighter with that name, the exact text to
+    type on the card plus who it is, e.g. 'Bruno Silva [Flyweight] (5-6, 1 D/NC, last
+    fought 2026)'. [] for any other match."""
+    if m.status not in ("ambiguous", "mismatch"):
+        return []
+    return [index.hint(f) for f in m.candidates]
 
 
 def name_similarity(a: str, b: str) -> float:
@@ -165,16 +315,17 @@ SKIP = "skip"  # a pick meaning "leave this fight out"
 
 
 def unresolved_names(lines: list[Line], index: NameIndex) -> list[tuple[Line, str, str, Match]]:
-    """(line, side 'A'/'B', name, match) for every name that needs the user to pick.
-    A line with a debut fighter is never predicted, so nothing on it needs a pick."""
+    """(line, side 'A'/'B', name as typed, match) for every name that needs the user to
+    pick: the name includes its [qualifier] if it had one. A line with a debut fighter is
+    never predicted, so nothing on it needs a pick."""
     out = []
     for line in lines:
         if line.error or debut_names(line, index):
             continue
-        for side, query in (("A", line.a), ("B", line.b)):
-            m = index.match(query)
+        for side, name, qualifier in line.sides():
+            m = index.match(name, qualifier=qualifier)
             if m.status != "matched":
-                out.append((line, side, query, m))
+                out.append((line, side, line.typed(side), m))
     return out
 
 
@@ -182,7 +333,7 @@ def debut_names(line: Line, index: NameIndex) -> list[str]:
     """The names on a line that belong to known fighters with no UFC fight in our data."""
     if line.error:
         return []
-    return [q for q in (line.a, line.b) if index.match(q).status == "debut"]
+    return [name for _, name, q in line.sides() if index.match(name, qualifier=q).status == "debut"]
 
 
 def debut_sentence(name: str) -> str:
@@ -208,8 +359,8 @@ def resolve_card(lines: list[Line], index: NameIndex, people: pd.DataFrame,
             problem(f"{UFC_DEBUT} ({', '.join(debuts)})")
             continue
         ids = []
-        for side, query in (("A", line.a), ("B", line.b)):
-            m = index.match(query)
+        for side, name, qualifier in line.sides():
+            m = index.match(name, qualifier=qualifier)
             ids.append(m.fighter_id if m.status == "matched" else picks.get((line.number, side)))
         if SKIP in ids:
             problem("skipped")

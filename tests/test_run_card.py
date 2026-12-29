@@ -168,6 +168,49 @@ def test_unknown_and_ambiguous_names_are_never_guessed(ctx, tmp_path):
     assert list(r["table"]["Fight #"]) == [4]
 
 
+# ------------------------------------------------------------------ shared names: [qualifier]
+@pytest.fixture
+def class_ctx(ctx):
+    """ctx, with the name index also given the fights' weight classes: s1 last fought at
+    welterweight, s2 at flyweight."""
+    fights = fights_table().assign(weight_class=["Lightweight", "Lightweight", "Lightweight", "Welterweight",
+                                                 "Flyweight", "Lightweight"])
+    ctx.index = fc.NameIndex(FIGHTERS, no_ufc_fights=["Cara Debut"], fights=fights)
+    return ctx
+
+
+def test_a_qualifier_settles_a_shared_name_and_the_journal_gets_the_plain_name(class_ctx, tmp_path, journal_file):
+    card = "Sam Silva [Flyweight] vs Ann Lee\nSam Silva [id:s1] vs Dee Moss\n"
+    code, said = run_main(class_ctx, tmp_path, card, "--save-to-journal", stdin=Terminal(), answers=["YES"])
+    assert code == 0 and class_ctx.predict.calls == [("s2", "a1"), ("s1", "d1")]
+    assert read_log(tmp_path)["counts"]["needs_a_human"] == 0
+    assert "  will save: Sam Silva vs Ann Lee: pick Sam Silva 60%, fight date 2030-03-02" in said
+    log = journal.load(journal_file)
+    assert sorted(log["fighter_a"]) == ["Sam Silva", "Sam Silva"]
+    assert not any("[" in str(v) for v in pd.concat([log["fighter_a"], log["fighter_b"]]))
+
+
+def test_unsettled_qualifiers_need_a_human_with_the_text_to_type(class_ctx, tmp_path):
+    card = ("Sam Silva [Heavyweight] vs Ann Lee\nAnn Lee [Flyweight] vs Bea Kim\nSam Silva vs Dee Moss\n"
+            "Cat Ruiz [lightweight] vs Dee Moss\n")
+    code, said = run_main(class_ctx, tmp_path, card)
+    assert class_ctx.predict.calls == [("c1", "d1")]           # only the line whose qualifier agrees
+    r = rc.run(card, "E", FIGHT_DATE, class_ctx)
+    human = {x["line"]: x["names"] for x in r["needs_human"]}
+    assert sorted(human) == [1, 2, 3]
+    assert human[1][0]["name"] == "Sam Silva [Heavyweight]" and "[Heavyweight] fits neither" in human[1][0]["why"]
+    assert human[2][0]["why"].startswith("[Flyweight] doesn't fit the only fighter with this name: "
+                                         "their latest UFC fight was at Lightweight")
+    assert human[3][0]["why"] == "more than one fighter has this name"
+    want = [("Sam Silva [Welterweight]", "1-0, last fought 2029"), ("Sam Silva [Flyweight]", "0-1, last fought 2029")]
+    assert human[1][0]["type_one_of"] == human[3][0]["type_one_of"] == want
+    assert human[2][0]["type_one_of"] == [("Ann Lee [Lightweight]", "1-1, last fought 2029")]
+    md = (tmp_path / "out" / "ufc-test-1_2030-03-02.md").read_text(encoding="utf-8")
+    assert "      - `Sam Silva [Flyweight]` (0-1, last fought 2029)" in md
+    assert "      - `Ann Lee [Lightweight]` (1-1, last fought 2029)" in md
+    assert '  for "Sam Silva" type: Sam Silva [Welterweight] (1-0, last fought 2029)' in said
+
+
 # ------------------------------------------------------------------ debuts
 def test_debut_and_no_history_get_no_prediction(ctx, tmp_path):
     card = "Cara Debut vs Ann Lee\nNia New vs Bea Kim\nCat Ruiz vs Dee Moss\n"
@@ -312,3 +355,59 @@ def test_pipeline_matches_the_app_fight_card_tab(tmp_path, monkeypatch):
                 "Confidence", "Flags"]:
         assert mine[col].tolist() == app[col].tolist(), col
     np.testing.assert_array_equal(mine["Goes the distance"].to_numpy(float), app["Goes the distance"].to_numpy(float))
+
+
+@pytest.mark.slow
+@pytest.mark.needs_data
+def test_qualified_shared_name_on_real_data_matches_the_app(tmp_path, monkeypatch):
+    """"Bruno Silva [Flyweight]" names exactly one fighter, and a card using qualifiers
+    gives the pipeline exactly the app's table; for the plain shared name the app shows
+    the text to type for each Bruno Silva."""
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.setenv("UFC_JOURNAL_PATH", str(tmp_path / "predictions.csv"))
+    ctx = rc.load()
+    silvas = ctx.index.by_norm["bruno silva"]
+    assert len(silvas) == 2                                   # the name really is shared
+    fly = ctx.index.match("Bruno Silva", qualifier="Flyweight")
+    assert fly.status == "matched" and fly.fighter_id in silvas
+    assert [f for f in silvas if ctx.index.division(f) == "Flyweight"] == [fly.fighter_id]
+    assert ctx.index.match("Bruno Silva [flyweight]").fighter_id == fly.fighter_id
+    assert ctx.index.match("Bruno Silva").status == "ambiguous"
+    hints = fc.type_one_of(ctx.index, ctx.index.match("Bruno Silva"))
+    assert len(hints) == 2 and sum(h.startswith("Bruno Silva [Flyweight] (") for h in hints) == 1
+    assert all(re.fullmatch(r"Bruno Silva \[[A-Za-z' ]+\] \(\d+-\d+(, \d+ D/NC)?, last fought \d{4}\)", h)
+               for h in hints), hints
+
+    names = ctx.fighters.set_index("fighter_id")["name"]
+    _, date, sample = fc.sample_card(ctx.fights, names)
+    as_of = fc.example_as_of(date).date()
+    other = next(f for f in silvas if f != fly.fighter_id)
+    card = "\n".join([sample, "Bruno Silva [Flyweight] vs Jafel Filho",
+                      f"Bruno Silva [{ctx.index.division(other).lower()}] vs Jafel Filho", "not a matchup"])
+
+    at = AppTest.from_file("../app.py", default_timeout=180).run()
+    box = next(t for t in at.text_area if t.label == "Matchups, one per line")
+    box.set_value(card).run()
+    next(d for d in at.date_input if d.label == "Stats as of" and d.key == "card_as_of").set_value(as_of).run()
+    next(t for t in at.toggle if t.label == "Keep card order").set_value(True).run()
+    assert not at.exception, at.exception
+    app = next(d for d in at.dataframe if "Pick" in d.value.columns).value.reset_index(drop=True)
+
+    r = rc.run(card, "Example", date.date(), ctx, as_of=as_of)
+    mine = r["table"][fc.COLUMNS].reset_index(drop=True)
+    n = len(sample.splitlines())
+    assert len(mine) == n + 2 and [x["line"] for x in r["needs_human"]] == [n + 3]
+    for col in ["Fight #", "Fighter A", "Fighter B", "A win chance", "B win chance", "Range (A / B)", "Pick",
+                "Confidence", "Flags"]:
+        assert mine[col].tolist() == app[col].tolist(), col
+    np.testing.assert_array_equal(mine["Goes the distance"].to_numpy(float), app["Goes the distance"].to_numpy(float))
+    assert mine["Fighter A"].tolist()[-2:] == ["Bruno Silva", "Bruno Silva"]   # plain names, as the journal saves
+    # The two Bruno Silvas are different fighters, so their chances against the same opponent differ.
+    assert mine["A win chance"].iloc[-2] != mine["A win chance"].iloc[-1]
+
+    box.set_value("Bruno Silva vs Jafel Filho").run()
+    assert not at.exception, at.exception
+    shown = " ".join(c.value for c in at.caption)
+    for typed, about in map(ctx.index.hint_parts, silvas):
+        assert f"`{typed}` ({about})" in shown

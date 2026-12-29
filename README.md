@@ -534,6 +534,18 @@ check the names, predict, and write the reports. It makes no judgement calls of 
   limits; nothing is saved to the journal unless `--save-to-journal`, an interactive
   terminal and a typed YES after the full list (duplicates are skipped).
 
+**Shared names.** When two fighters share a name, a card line can say which one it means
+with a bracket after the name: the weight class of their latest UFC fight
+(`Bruno Silva [Flyweight] vs Jafel Filho`; case and accents ignored, `[Women's
+Strawweight]` in full), or `[id:<first 8 characters of the fighter id>]` when the class
+doesn't tell them apart. It is parsed once, in `src/fight_card.py`, so the app's Fight
+card tab and `src/run_card.py` read it the same way. A bracket that matches no one, still
+matches two, or contradicts the only fighter of that name is never guessed around: the
+line stays under "Needs a human" (or "Needs attention" in the app) with the reason, and
+both list the exact text to type for each fighter, e.g. `Bruno Silva [Flyweight]` (5-6,
+1 D/NC, last fought 2026). A name only one fighter has works as before, and the journal
+saves plain names.
+
 ## Tests
 
 - **Locally:** `python -m pytest` runs every test (about 3 minutes here; much longer if the PC is busy,

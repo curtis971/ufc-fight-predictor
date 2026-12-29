@@ -208,8 +208,10 @@ def records_as_of(as_of: dt.date) -> pd.DataFrame:
 def get_name_index() -> fight_card.NameIndex:
     # The raw fighter list (read-only, if present) only lets the card tell a fighter with no
     # UFC fight yet (a debut) from a name it doesn't recognise. It never reaches the model.
+    # The fights give each fighter's latest weight class, for "Bruno Silva [Flyweight]".
     raw_names = fight_card.raw_fighter_names(DATA_ROOT / "data" / "raw" / "fighter.csv")
-    return fight_card.NameIndex(get_data()[1], no_ufc_fights=raw_names)
+    fights_all, fighters_all = get_data()[:2]
+    return fight_card.NameIndex(fighters_all, no_ufc_fights=raw_names, fights=fights_all)
 
 
 # ---------- formatting helpers ----------
@@ -678,7 +680,7 @@ with card_tab:
         everyone = sorted(all_names.index, key=lambda f: (all_names[f], f))
         picks = {}
         for line, side, query, m in fight_card.unresolved_names(lines, index):
-            why = ("more than one fighter has this name" if m.status == "ambiguous"
+            why = (m.reason if m.status != "not_found"
                    else "not found" + ("; closest names first" if m.suggestions else ""))
             options = [None, *m.suggestions, SKIP] + [f for f in everyone if f not in m.suggestions]
             picks[(line.number, side)] = st.selectbox(
@@ -688,6 +690,10 @@ with card_tab:
             top = m.suggestions[:3]
             st.caption(("Did you mean: " + "; ".join(all_names[f] for f in top) + "? Pick one in the box above.")
                        if top else "No close match found: pick from the full list above, or skip the fight.")
+            if fight_card.type_one_of(index, m):
+                st.caption("Or say which one on the card, by typing the name as one of: " + "; ".join(
+                    f"`{typed}`" + (f" ({about})" if about else "")
+                    for typed, about in map(index.hint_parts, m.candidates)))
         ready, problems = fight_card.resolve_card(lines, index, card_people, picks)
         attention_needed = any(p["Status"] == fight_card.NEEDS_ATTENTION for p in problems)
 

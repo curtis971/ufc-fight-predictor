@@ -341,8 +341,8 @@ def card_fighters(lines, index, picks: dict, fights, as_of) -> list[dict]:
     for line in lines:
         if line.error:
             continue
-        for side, query in (("A", line.a), ("B", line.b)):
-            m = index.match(query)
+        for side, query, qualifier in line.sides():
+            m = index.match(query, qualifier=qualifier)
             fid = m.fighter_id if m.status == "matched" else (picks or {}).get((line.number, side))
             if fid and fid != SKIP:
                 mine = fights[(fights["r_id"] == fid) | (fights["b_id"] == fid)]

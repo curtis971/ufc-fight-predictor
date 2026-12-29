@@ -148,6 +148,34 @@ Two things it only does if you ask:
   never saved. With the test journal in use (as with start_app_test_journal.bat), it
   says so.
 
+## Two fighters with the same name
+
+Sometimes two UFC fighters share a name (there are two called Bruno Silva). The app and
+the one-command run never pick one for you. You can say which one you mean on the card
+itself, by adding their weight class in square brackets after the name:
+
+```
+Bruno Silva [Flyweight] vs Jafel Filho
+```
+
+- The weight class is the one from the fighter's **latest UFC fight** in the data. Capitals
+  and accents don't matter, and women's classes are written in full, like
+  `[Women's Strawweight]`.
+- If both fighters last fought in the same weight class, use the start of their id
+  instead, like `[id:294aa73d]` (the first 8 characters).
+- You don't have to work these out: when a name is shared, the app (under the pick box)
+  and the report (under **Needs a human**) show the exact text to type for each fighter,
+  with their record and the year they last fought, for example
+  `Bruno Silva [Flyweight]` (5-6, 1 D/NC, last fought 2026).
+- If the brackets don't settle it (the weight class matches neither fighter, or still
+  matches both), or they disagree with the only fighter of that name (say
+  `[Heavyweight]` after a flyweight), nothing is guessed: the fight waits for you, with
+  the reason.
+- A name only one fighter has works as before; brackets that agree with that fighter
+  change nothing. The journal saves the plain names, without the brackets.
+- A fighter with no UFC fight yet has no weight class, so only the id form could name
+  them, and their fight still gets no prediction.
+
 ## Recording the results
 
 After the fights, open the **Journal** tab.

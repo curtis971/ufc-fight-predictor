@@ -10,7 +10,9 @@ parsing, checking, predicting and reporting; it makes no decisions of its own.
 
 - Names are matched exactly (case and accents ignored) or not at all. A name that is
   ambiguous or unknown is never guessed: the fight is skipped and listed under
-  "Needs a human" with the app's did-you-mean suggestions.
+  "Needs a human" with the app's did-you-mean suggestions. A shared name can be settled
+  on the card: "Bruno Silva [Flyweight]" (latest UFC weight class) or
+  "Bruno Silva [id:294aa73d]"; the report shows what to type for each fighter.
 - A fighter making a UFC debut, or with no UFC fight before the "Stats as of" date,
   gets "no prediction".
 - "Stats as of" defaults to the day before the fight date.
@@ -102,7 +104,8 @@ def load(root: Path = ROOT) -> Context:
     reports = root / "reports"
     return Context(
         fights=fights, fighters=fighters,
-        index=fc.NameIndex(fighters, no_ufc_fights=fc.raw_fighter_names(root / "data" / "raw" / "fighter.csv")),
+        index=fc.NameIndex(fighters, no_ufc_fights=fc.raw_fighter_names(root / "data" / "raw" / "fighter.csv"),
+                           fights=fights),
         track=event_report.load_track_record(reports / "walk_forward.json", reports / "walk_forward_predictions.csv"),
         bundle=bundle,
         method_bundle=method.load_method_model(method_path) if method_path.exists() else None,
@@ -123,13 +126,16 @@ def describe(fid: str, index: fc.NameIndex, people: pd.DataFrame, as_of) -> str:
 def check(lines: list[fc.Line], index: fc.NameIndex, people: pd.DataFrame, as_of) -> dict:
     """Split the card with the app's resolve_card(), with no picks: nothing is guessed.
     Returns ready fights, "needs a human" lines (with the app's did-you-mean
-    suggestions) and "no prediction" lines."""
+    suggestions and, for a shared name or a qualifier that doesn't fit, the exact text
+    to type for each fighter of that name) and "no prediction" lines."""
     ready, problems = fc.resolve_card(lines, index, people, picks={})
     suggest = {}
     for line, side, query, m in fc.unresolved_names(lines, index):
-        why = "more than one fighter has this name" if m.status == "ambiguous" else "not found"
-        suggest.setdefault(line.number, []).append(
-            {"name": query, "why": why, "did_you_mean": [describe(f, index, people, as_of) for f in m.suggestions[:3]]})
+        entry = {"name": query, "why": m.reason,
+                 "did_you_mean": [describe(f, index, people, as_of) for f in m.suggestions[:3]]}
+        if fc.type_one_of(index, m):           # a shared name, or a qualifier that doesn't fit
+            entry["type_one_of"] = [index.hint_parts(f) for f in m.candidates]
+        suggest.setdefault(line.number, []).append(entry)
     human, none = [], []
     for p in problems:
         status = p["Status"]
@@ -294,13 +300,16 @@ def markdown(r: dict, track: dict) -> str:
     if r["needs_human"]:
         md += ["## Needs a human", "", "These fights were skipped: a name wasn't matched exactly, and the "
                "pipeline never guesses. Fix the name on the card (or pick the fighter in the app) and run "
-               "it again.", ""]
+               "it again. When fighters share a name, write the one you mean as shown, with the bracket.", ""]
         for x in r["needs_human"]:
             md.append(f"- Line {x['line']}: {x['matchup']} ({x['why']})")
             for nm in x["names"]:
                 dym = ("did you mean: " + "; ".join(nm["did_you_mean"]) + "?") if nm["did_you_mean"] \
                     else "no close match found"
                 md.append(f"  - \"{nm['name']}\": {nm['why']}; {dym}")
+                if nm.get("type_one_of"):
+                    md.append("    - To name one of them, type:" if len(nm["type_one_of"]) > 1 else "    - Type it as:")
+                    md += [f"      - `{typed}`" + (f" ({about})" if about else "") for typed, about in nm["type_one_of"]]
         md.append("")
     if r["panels"]:
         md += ["## Before the UFC", "", f"Pro MMA records from before each fighter's UFC debut, for fighters "
@@ -409,6 +418,9 @@ def main(argv=None, ctx: Context | None = None, stdin=None, ask=input, say=print
         say(line)
     for x in r["needs_human"]:
         say(f"Needs a human: line {x['line']}, {x['matchup']} ({x['why']})")
+        for nm in x["names"]:
+            for typed, about in nm.get("type_one_of", []):
+                say(f"  for \"{nm['name']}\" type: {typed}" + (f" ({about})" if about else ""))
     if r["fetched"] is not None:
         say(f"Pre-UFC records: {len(r['fetched']['requests'])} request(s) made.")
 
